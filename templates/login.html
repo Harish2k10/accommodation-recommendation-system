@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Login — AccommoFind{% endblock %}
+{% block extra_head %}
+<style>
+.auth-page {
+  min-height:calc(100vh - 80px); display:flex;
+  align-items:center; justify-content:center; padding:2rem;
+}
+.auth-container {
+  display:grid; grid-template-columns:1fr 1fr; max-width:900px;
+  width:100%; border-radius:24px; overflow:hidden;
+  border:1px solid var(--border); backdrop-filter:blur(20px);
+  box-shadow:0 40px 120px rgba(0,0,0,0.5);
+  animation:authIn 0.6s ease;
+}
+@keyframes authIn { from{opacity:0;transform:scale(0.95);} to{opacity:1;transform:scale(1);} }
+.auth-visual {
+  background:linear-gradient(135deg,#1a1040 0%, #2d1b69 50%, #1a0a2e 100%);
+  padding:3rem; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; text-align:center;
+  position:relative; overflow:hidden;
+}
+.auth-visual::before {
+  content:''; position:absolute; inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%236c63ff' fill-opacity='0.08'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.auth-visual-icon {
+  width:90px;height:90px; border-radius:24px;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.5rem; margin-bottom:1.5rem; position:relative;
+  animation:iconFloat 3s ease-in-out infinite;
+  box-shadow:0 20px 60px rgba(108,99,255,0.4);
+}
+@keyframes iconFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px); box-shadow:0 30px 80px rgba(108,99,255,0.5);} }
+.auth-visual h2 { font-size:1.5rem; font-weight:700; margin-bottom:0.8rem; position:relative; }
+.auth-visual p { color:rgba(255,255,255,0.6); font-size:0.9rem; line-height:1.7; position:relative; }
+.visual-dots { display:flex; gap:0.5rem; margin-top:2rem; position:relative; }
+.visual-dot {
+  width:8px;height:8px;border-radius:50%;
+  background:rgba(255,255,255,0.3);
+}
+.visual-dot.active { background:var(--primary); width:24px; border-radius:4px; }
+
+.auth-form {
+  background:var(--card); padding:3rem;
+}
+.auth-form h1 { font-size:1.8rem; font-weight:700; margin-bottom:0.4rem; }
+.auth-form .subtitle { color:var(--muted); font-size:0.9rem; margin-bottom:2rem; }
+.auth-form .subtitle a { color:var(--primary); text-decoration:none; }
+.auth-form .subtitle a:hover { text-decoration:underline; }
+
+.input-icon { position:relative; }
+.input-icon i {
+  position:absolute; left:1rem; top:50%; transform:translateY(-50%);
+  color:var(--muted); font-size:0.9rem; pointer-events:none;
+}
+.input-icon input { padding-left:2.8rem !important; }
+
+.forgot-link { text-align:right; font-size:0.85rem; margin-top:-0.8rem; margin-bottom:1rem; }
+.forgot-link a { color:var(--primary); text-decoration:none; }
+
+.divider { display:flex; align-items:center; gap:1rem; margin:1.5rem 0; }
+.divider::before,.divider::after { content:''; flex:1; height:1px; background:var(--border); }
+.divider span { color:var(--muted); font-size:0.8rem; white-space:nowrap; }
+
+.error-msg {
+  background:rgba(255,101,132,0.12); border:1px solid rgba(255,101,132,0.4);
+  border-radius:10px; padding:0.8rem 1rem; margin-bottom:1rem;
+  color:var(--secondary); font-size:0.9rem; display:flex; align-items:center; gap:0.5rem;
+  animation:shake 0.4s ease;
+}
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+
+@media(max-width:640px){
+  .auth-container { grid-template-columns:1fr; }
+  .auth-visual { display:none; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-container">
+    <div class="auth-visual">
+      <div class="auth-visual-icon">🔐</div>
+      <h2>Welcome Back!</h2>
+      <p>Sign in to access personalized accommodation recommendations, price predictions and analytics dashboard.</p>
+      <div class="visual-dots">
+        <div class="visual-dot active"></div>
+        <div class="visual-dot"></div>
+        <div class="visual-dot"></div>
+      </div>
+    </div>
+    <div class="auth-form">
+      <h1>Sign In</h1>
+      <p class="subtitle">Don't have an account? <a href="{{ url_for('register') }}">Create one free</a></p>
+
+      {% if error %}
+      <div class="error-msg"><i class="fas fa-exclamation-circle"></i> {{ error }}</div>
+      {% endif %}
+
+      <form method="POST">
+        <div class="form-group">
+          <label>Username</label>
+          <div class="input-icon">
+            <i class="fas fa-user"></i>
+            <input type="text" name="username" placeholder="Enter your username" required autocomplete="username"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div class="input-icon">
+            <i class="fas fa-lock"></i>
+            <input type="password" name="password" id="pwd" placeholder="Enter your password" required autocomplete="current-password"/>
+          </div>
+        </div>
+        <div class="forgot-link">
+          <a href="#" onclick="togglePwd()"><i class="fas fa-eye"></i> Show password</a>
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%">
+          <i class="fas fa-arrow-right"></i> Sign In
+        </button>
+      </form>
+
+      <div class="divider"><span>or</span></div>
+      <a href="{{ url_for('register') }}" class="btn-outline" style="width:100%;text-align:center;display:block;text-decoration:none">
+        <i class="fas fa-user-plus"></i> Create New Account
+      </a>
+    </div>
+  </div>
+</div>
+<script>
+function togglePwd(){
+  const p = document.getElementById('pwd');
+  p.type = p.type==='password' ? 'text' : 'password';
+}
+</script>
+{% endblock %}

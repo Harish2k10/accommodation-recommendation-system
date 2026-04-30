@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}AccommoFind — Home{% endblock %}
+{% block extra_head %}
+<style>
+.hero {
+  min-height: calc(100vh - 80px);
+  display: flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding:2rem;
+  position:relative;
+}
+.hero-badge {
+  display:inline-flex; align-items:center; gap:0.5rem;
+  background:rgba(108,99,255,0.15); border:1px solid rgba(108,99,255,0.4);
+  border-radius:20px; padding:0.4rem 1rem; font-size:0.85rem; color:var(--primary);
+  margin-bottom:1.5rem; animation: fadeInDown 0.8s ease;
+}
+.hero-badge span { width:8px;height:8px;background:var(--accent);border-radius:50%;
+  animation:pulse 2s infinite; display:inline-block; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(67,233,123,0.7);} 50%{box-shadow:0 0 0 8px rgba(67,233,123,0);} }
+
+.hero h1 {
+  font-size:clamp(2.5rem,6vw,4.5rem); font-weight:800; line-height:1.1;
+  margin-bottom:1rem; animation:fadeInDown 0.9s ease;
+}
+.gradient-text {
+  background:linear-gradient(135deg,var(--primary),var(--secondary),#f6d365);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-size:200% 200%; animation:gradShift 4s ease infinite;
+}
+@keyframes gradShift { 0%,100%{background-position:0% 50%;} 50%{background-position:100% 50%;} }
+
+.hero p {
+  font-size:1.2rem; color:var(--muted); max-width:600px;
+  margin:0 auto 2rem; line-height:1.7; animation:fadeInUp 1s ease;
+}
+
+.hero-buttons { display:flex; gap:1rem; flex-wrap:wrap; justify-content:center;
+  animation:fadeInUp 1.1s ease; }
+.btn-outline {
+  padding:0.8rem 2rem; border:1px solid var(--border); border-radius:12px;
+  cursor:pointer; font-size:1rem; font-weight:600; color:var(--text);
+  background:transparent; transition:all 0.3s; text-decoration:none;
+}
+.btn-outline:hover { border-color:var(--primary); color:var(--primary); background:rgba(108,99,255,0.1); }
+
+/* Stats strip */
+.stats {
+  display:flex; gap:2rem; margin-top:4rem; flex-wrap:wrap; justify-content:center;
+  animation:fadeInUp 1.3s ease;
+}
+.stat-item { text-align:center; }
+.stat-num {
+  font-size:2rem; font-weight:800;
+  background:linear-gradient(135deg,var(--primary),var(--accent));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.stat-label { font-size:0.85rem; color:var(--muted); margin-top:0.2rem; }
+
+/* Feature cards */
+.features {
+  padding:5rem 2rem; max-width:1200px; margin:0 auto;
+}
+.features-title { text-align:center; font-size:2rem; font-weight:700; margin-bottom:0.5rem; }
+.features-sub { text-align:center; color:var(--muted); margin-bottom:3rem; }
+.features-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:1.5rem; }
+.feature-card {
+  padding:2rem; border-radius:20px;
+  background:var(--card); border:1px solid var(--border);
+  backdrop-filter:blur(20px); text-align:center;
+  transition:all 0.4s; position:relative; overflow:hidden;
+  animation:fadeInUp 0.8s ease both;
+}
+.feature-card::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg, var(--primary), var(--secondary));
+  opacity:0; transition:opacity 0.4s;
+}
+.feature-card:hover::before { opacity:0.05; }
+.feature-card:hover { transform:translateY(-8px); border-color:rgba(108,99,255,0.5);
+  box-shadow:0 20px 60px rgba(108,99,255,0.2); }
+.feature-icon {
+  width:60px;height:60px; border-radius:16px; margin:0 auto 1.2rem;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem; position:relative; z-index:1;
+}
+.feature-icon.purple { background:rgba(108,99,255,0.2); color:var(--primary); }
+.feature-icon.pink   { background:rgba(255,101,132,0.2); color:var(--secondary); }
+.feature-icon.green  { background:rgba(67,233,123,0.2);  color:var(--accent); }
+.feature-icon.gold   { background:rgba(246,211,101,0.2); color:#f6d365; }
+.feature-card h3 { font-size:1.1rem; font-weight:600; margin-bottom:0.5rem; position:relative;z-index:1; }
+.feature-card p { font-size:0.9rem; color:var(--muted); line-height:1.6; position:relative;z-index:1; }
+
+/* Floating orbs */
+.orb {
+  position:absolute; border-radius:50%; filter:blur(60px); pointer-events:none;
+  animation:orbFloat 8s ease-in-out infinite;
+}
+.orb1 { width:400px;height:400px; background:rgba(108,99,255,0.08); top:-100px;right:-100px; }
+.orb2 { width:300px;height:300px; background:rgba(255,101,132,0.06); bottom:-80px;left:-80px; animation-delay:-4s; }
+@keyframes orbFloat { 0%,100%{transform:translate(0,0) scale(1);} 33%{transform:translate(30px,-20px) scale(1.05);} 66%{transform:translate(-20px,30px) scale(0.95);} }
+
+@keyframes fadeInDown { from{opacity:0;transform:translateY(-20px);} to{opacity:1;transform:translateY(0);} }
+@keyframes fadeInUp   { from{opacity:0;transform:translateY(20px);}  to{opacity:1;transform:translateY(0);} }
+
+/* CTA section */
+.cta-section {
+  padding:5rem 2rem; text-align:center;
+  background:rgba(108,99,255,0.05); border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+}
+.cta-section h2 { font-size:2rem; font-weight:700; margin-bottom:1rem; }
+.cta-section p { color:var(--muted); margin-bottom:2rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="hero">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+
+  <div class="hero-badge">
+    <span></span> AI-Powered Accommodation Finder
+  </div>
+
+  <h1>Find Your <span class="gradient-text">Perfect Home</span><br/>as an Immigrant</h1>
+  <p>Discover safe, affordable accommodation across Indian cities — filtered by budget, safety score, amenities, and community-friendliness.</p>
+
+  <div class="hero-buttons">
+    {% if logged_in %}
+    <a href="{{ url_for('recommendation') }}" class="btn-primary" style="text-decoration:none">
+      <i class="fas fa-search"></i> Find Accommodation
+    </a>
+    <a href="{{ url_for('prediction') }}" class="btn-outline">
+      <i class="fas fa-robot"></i> Predict Rent
+    </a>
+    {% else %}
+    <a href="{{ url_for('register') }}" class="btn-primary" style="text-decoration:none">
+      <i class="fas fa-rocket"></i> Get Started Free
+    </a>
+    <a href="{{ url_for('login') }}" class="btn-outline">
+      <i class="fas fa-sign-in-alt"></i> Sign In
+    </a>
+    {% endif %}
+  </div>
+
+  <div class="stats">
+    <div class="stat-item">
+      <div class="stat-num" id="count-listings">0</div>
+      <div class="stat-label">Total Listings</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="count-cities">0</div>
+      <div class="stat-label">Cities Covered</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="count-types">4</div>
+      <div class="stat-label">Accommodation Types</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="count-acc">99%</div>
+      <div class="stat-label">Prediction Accuracy</div>
+    </div>
+  </div>
+</div>
+
+<section class="features">
+  <h2 class="features-title">Why Choose AccommoFind?</h2>
+  <p class="features-sub">Everything you need to settle into a new city with confidence</p>
+  <div class="features-grid">
+    <div class="feature-card" style="animation-delay:0.1s">
+      <div class="feature-icon purple"><i class="fas fa-map-marked-alt"></i></div>
+      <h3>Smart Location Matching</h3>
+      <p>Find accommodations with interactive maps, nearby facilities, and metro connectivity at a glance.</p>
+    </div>
+    <div class="feature-card" style="animation-delay:0.2s">
+      <div class="feature-icon pink"><i class="fas fa-shield-alt"></i></div>
+      <h3>Safety Score Ratings</h3>
+      <p>Every listing includes a verified safety score so you can move into your new home with peace of mind.</p>
+    </div>
+    <div class="feature-card" style="animation-delay:0.3s">
+      <div class="feature-icon green"><i class="fas fa-robot"></i></div>
+      <h3>AI Price Prediction</h3>
+      <p>Our machine learning model predicts accurate monthly rent based on 15+ features before you search.</p>
+    </div>
+    <div class="feature-card" style="animation-delay:0.4s">
+      <div class="feature-icon gold"><i class="fas fa-heart"></i></div>
+      <h3>Immigrant Friendly Score</h3>
+      <p>Listings rated for immigrant friendliness so you find welcoming communities that feel like home.</p>
+    </div>
+  </div>
+</section>
+
+{% if not logged_in %}
+<section class="cta-section">
+  <h2>Ready to find your new home? 🏠</h2>
+  <p>Join thousands of immigrants who found their perfect accommodation through AccommoFind.</p>
+  <a href="{{ url_for('register') }}" class="btn-primary" style="text-decoration:none; display:inline-block">
+    <i class="fas fa-user-plus"></i> Create Free Account
+  </a>
+</section>
+{% endif %}
+
+<script>
+// Animated counters
+function animateCount(el, target, suffix='', duration=2000) {
+  const start = performance.now();
+  const isFloat = String(target).includes('.');
+  function update(time) {
+    const elapsed = time - start;
+    const progress = Math.min(elapsed/duration, 1);
+    const ease = 1 - Math.pow(1-progress, 3);
+    const val = Math.round(ease * target);
+    el.textContent = val.toLocaleString() + suffix;
+    if(progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+window.addEventListener('load', () => {
+  animateCount(document.getElementById('count-listings'), 5000, '+');
+  animateCount(document.getElementById('count-cities'), 10, '+');
+});
+</script>
+{% endblock %}

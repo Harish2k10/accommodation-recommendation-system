@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Find Accommodation — AccommoFind{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+.page-header {
+  text-align:center; padding:3rem 2rem 1rem;
+  background:linear-gradient(180deg,rgba(108,99,255,0.08) 0%,transparent 100%);
+  border-bottom:1px solid var(--border);
+}
+.page-header h1 { font-size:2.5rem; font-weight:800; margin-bottom:0.5rem; }
+.page-header p { color:var(--muted); }
+
+.content-grid {
+  max-width:1400px; margin:0 auto; padding:2rem;
+  display:grid; grid-template-columns:380px 1fr; gap:2rem;
+}
+@media(max-width:900px){ .content-grid { grid-template-columns:1fr; } }
+
+/* Filter Panel */
+.filter-panel {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:1.8rem; backdrop-filter:blur(20px);
+  position:sticky; top:100px; height:fit-content;
+  animation:slideRight 0.5s ease;
+}
+@keyframes slideRight { from{opacity:0;transform:translateX(-20px);} to{opacity:1;transform:translateX(0);} }
+.filter-panel h2 { font-size:1.1rem; font-weight:700; margin-bottom:1.5rem;
+  display:flex;align-items:center;gap:0.5rem; }
+.filter-panel h2 i { color:var(--primary); }
+
+.range-group label { display:flex; justify-content:space-between; margin-bottom:0.4rem; }
+.range-group label span { color:var(--primary); font-weight:600; }
+input[type=range] {
+  width:100%; height:6px; appearance:none; border-radius:3px;
+  background:linear-gradient(to right, var(--primary) 0%, var(--primary) var(--pct,50%), var(--border) var(--pct,50%), var(--border) 100%);
+  outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance:none; width:18px;height:18px; border-radius:50%;
+  background:var(--primary); cursor:pointer;
+  box-shadow:0 0 0 3px rgba(108,99,255,0.3);
+}
+
+/* Results */
+.results-area { animation:fadeIn 0.5s ease; }
+@keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+
+#map {
+  height:380px; border-radius:16px; overflow:hidden;
+  border:1px solid var(--border); margin-bottom:1.5rem;
+  box-shadow:0 10px 40px rgba(0,0,0,0.3);
+}
+
+.results-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; }
+.results-count {
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  font-weight:700; font-size:1.1rem;
+}
+.results-grid { display:grid; gap:1rem; }
+.result-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:1.2rem; backdrop-filter:blur(20px);
+  transition:all 0.3s; animation:cardIn 0.4s ease both;
+  display:grid; grid-template-columns:1fr auto; gap:1rem; align-items:start;
+}
+@keyframes cardIn { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+.result-card:hover { transform:translateY(-3px); border-color:rgba(108,99,255,0.5);
+  box-shadow:0 15px 50px rgba(108,99,255,0.15); }
+.card-type-badge {
+  display:inline-block; padding:0.25rem 0.7rem; border-radius:20px;
+  font-size:0.75rem; font-weight:600; margin-bottom:0.5rem;
+}
+.badge-hotel   { background:rgba(108,99,255,0.2); color:var(--primary); }
+.badge-hostel  { background:rgba(255,101,132,0.2); color:var(--secondary); }
+.badge-pg      { background:rgba(246,211,101,0.2); color:#f6d365; }
+.badge-apartment { background:rgba(67,233,123,0.2); color:var(--accent); }
+.card-title { font-size:1rem; font-weight:600; margin-bottom:0.3rem; }
+.card-city { font-size:0.85rem; color:var(--muted); margin-bottom:0.7rem; }
+.card-chips { display:flex; flex-wrap:wrap; gap:0.4rem; }
+.chip {
+  font-size:0.72rem; padding:0.2rem 0.6rem; border-radius:20px;
+  background:rgba(255,255,255,0.07); border:1px solid var(--border); color:var(--muted);
+}
+.chip.yes { background:rgba(67,233,123,0.1); color:var(--accent); border-color:rgba(67,233,123,0.3); }
+.card-price {
+  text-align:right; white-space:nowrap;
+}
+.price-amount {
+  font-size:1.3rem; font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--primary));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.price-label { font-size:0.75rem; color:var(--muted); }
+.score-row { display:flex; gap:1rem; margin-top:0.7rem; }
+.score-item { display:flex; align-items:center; gap:0.3rem; font-size:0.8rem; color:var(--muted); }
+.score-item i { font-size:0.75rem; }
+.score-item.rating i { color:#f6d365; }
+.score-item.safety i { color:var(--accent); }
+
+/* Empty state */
+.empty-state { text-align:center; padding:4rem 2rem; color:var(--muted); }
+.empty-state .icon { font-size:3rem; margin-bottom:1rem; }
+
+/* Welcome state */
+.welcome-state { text-align:center; padding:4rem 2rem; }
+.welcome-state .icon { font-size:4rem; margin-bottom:1rem; animation:bounce 2s ease-in-out infinite; }
+@keyframes bounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-15px); } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-map-marked-alt" style="color:var(--primary)"></i> Find Accommodation</h1>
+  <p>Search across Indian cities — filtered by budget, type, rating & safety</p>
+</div>
+
+<div class="content-grid">
+  <!-- Filter Panel -->
+  <div class="filter-panel">
+    <h2><i class="fas fa-sliders-h"></i> Search Filters</h2>
+    <form method="POST" id="searchForm">
+      <div class="form-group">
+        <label>City Name</label>
+        <div style="position:relative">
+          <i class="fas fa-city" style="position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:var(--muted)"></i>
+          <input type="text" name="city" placeholder="e.g. Chennai, Hyderabad"
+            value="{{ city_input }}" style="padding-left:2.8rem" required/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Accommodation Type</label>
+        <select name="acc_type">
+          {% for t in ['All','Hotel','Hostel','PG','Apartment'] %}
+          <option value="{{ t }}" {% if request.form.get('acc_type')==t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group range-group">
+        <label>Max Budget <span id="budgetVal">₹{{ request.form.get('max_budget',20000)|int }}</span></label>
+        <input type="range" name="max_budget" id="budgetSlider"
+          min="5000" max="60000" step="1000"
+          value="{{ request.form.get('max_budget',20000)|int }}"
+          oninput="updateRange(this,'budgetVal','₹',1)"/>
+      </div>
+      <div class="form-group range-group">
+        <label>Min Rating <span id="ratingVal">{{ request.form.get('min_rating',3.5) }}★</span></label>
+        <input type="range" name="min_rating" id="ratingSlider"
+          min="2.5" max="5.0" step="0.5"
+          value="{{ request.form.get('min_rating',3.5) }}"
+          oninput="updateRange(this,'ratingVal','',0,'★')"/>
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%">
+        <i class="fas fa-search"></i> Search Accommodations
+      </button>
+    </form>
+  </div>
+
+  <!-- Results Area -->
+  <div class="results-area">
+    {% if search_done %}
+      <div id="map"></div>
+      {% if results %}
+      <div class="results-header">
+        <span class="results-count">{{ results|length }} results found</span>
+        <span style="color:var(--muted);font-size:0.85rem">Sorted by rating & safety</span>
+      </div>
+      <div class="results-grid">
+        {% for r in results %}
+        <div class="result-card" style="animation-delay:{{ loop.index0 * 0.07 }}s">
+          <div>
+            <span class="card-type-badge badge-{{ r.accommodation_type|lower }}">
+              {{ r.accommodation_type }}
+            </span>
+            <div class="card-title">{{ r.area }}</div>
+            <div class="card-city"><i class="fas fa-map-pin"></i> {{ r.city }}</div>
+            <div class="card-chips">
+              {% if r.furnished=='Yes' %}<span class="chip yes"><i class="fas fa-couch"></i> Furnished</span>{% endif %}
+              {% if r.wifi=='Yes' %}<span class="chip yes"><i class="fas fa-wifi"></i> WiFi</span>{% endif %}
+              {% if r.nearby_metro=='Yes' %}<span class="chip yes"><i class="fas fa-train"></i> Metro</span>{% endif %}
+              {% if r.nearby_hospital=='Yes' %}<span class="chip yes"><i class="fas fa-hospital"></i> Hospital</span>{% endif %}
+              {% if r.nearby_supermarket=='Yes' %}<span class="chip yes"><i class="fas fa-shopping-cart"></i> Market</span>{% endif %}
+              <span class="chip"><i class="fas fa-door-open"></i> {{ r.rooms }} Rooms</span>
+              <span class="chip"><i class="fas fa-route"></i> {{ r.distance_from_center_km|round(1) }} km</span>
+            </div>
+            <div class="score-row">
+              <span class="score-item rating"><i class="fas fa-star"></i> {{ r.rating }}</span>
+              <span class="score-item safety"><i class="fas fa-shield-alt"></i> Safety {{ r.safety_score }}/10</span>
+              <span class="score-item"><i class="fas fa-heart"></i> Immigrant {{ r.immigrant_friendly_score }}/10</span>
+            </div>
+          </div>
+          <div class="card-price">
+            <div class="price-amount">₹{{ "{:,}".format(r.monthly_rent) }}</div>
+            <div class="price-label">/month</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state glass-card">
+        <div class="icon">🔍</div>
+        <h3>No results found</h3>
+        <p>Try adjusting your filters — increase budget, lower rating threshold, or try another city.</p>
+      </div>
+      {% endif %}
+    {% else %}
+    <div class="welcome-state glass-card" style="padding:3rem">
+      <div class="icon">🏙️</div>
+      <h2 style="font-size:1.5rem;margin-bottom:0.5rem">Ready to Explore?</h2>
+      <p style="color:var(--muted)">Enter a city name on the left and customize your filters to discover the best accommodations.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+function updateRange(el, labelId, prefix='', dec=0, suffix='') {
+  const v = parseFloat(el.value);
+  document.getElementById(labelId).textContent = prefix + (dec===0 ? parseInt(v).toLocaleString('en-IN') : v.toFixed(dec)) + suffix;
+  const min=parseFloat(el.min),max=parseFloat(el.max);
+  el.style.setProperty('--pct', ((v-min)/(max-min)*100)+'%');
+}
+// Init sliders
+['budgetSlider','ratingSlider'].forEach(id => {
+  const el = document.getElementById(id);
+  if(el) {
+    const min=parseFloat(el.min),max=parseFloat(el.max),v=parseFloat(el.value);
+    el.style.setProperty('--pct', ((v-min)/(max-min)*100)+'%');
+  }
+});
+
+// Map
+const markersData = {{ map_markers|safe }};
+if(markersData && markersData.length > 0) {
+  const map = L.map('map');
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution:'© OpenStreetMap contributors'
+  }).addTo(map);
+
+  const bounds = [];
+  markersData.forEach((m,i) => {
+    const color = {Hotel:'#6c63ff',Hostel:'#ff6584',PG:'#f6d365',Apartment:'#43e97b'}[m.type]||'#6c63ff';
+    const icon = L.divIcon({
+      html: `<div style="background:${color};width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid white;box-shadow:0 3px 10px rgba(0,0,0,0.3);color:white;font-size:14px;">🏠</div>`,
+      className:'',iconSize:[32,32],iconAnchor:[16,16]
+    });
+    const marker = L.marker([m.lat,m.lon],{icon}).addTo(map);
+    marker.bindPopup(`<b>${m.type} — ${m.area}</b><br>₹${m.rent.toLocaleString('en-IN')}/mo<br>⭐ ${m.rating} &nbsp; 🛡️ Safety ${m.safety}/10`);
+    bounds.push([m.lat,m.lon]);
+  });
+  if(bounds.length>0) map.fitBounds(bounds,{padding:[40,40]});
+}
+</script>
+{% endblock %}

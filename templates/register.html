@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Register — AccommoFind{% endblock %}
+{% block extra_head %}
+<style>
+.auth-page {
+  min-height:calc(100vh - 80px); display:flex;
+  align-items:center; justify-content:center; padding:2rem;
+}
+.auth-container {
+  display:grid; grid-template-columns:1fr 1fr; max-width:900px;
+  width:100%; border-radius:24px; overflow:hidden;
+  border:1px solid var(--border); backdrop-filter:blur(20px);
+  box-shadow:0 40px 120px rgba(0,0,0,0.5);
+  animation:authIn 0.6s ease;
+}
+@keyframes authIn { from{opacity:0;transform:scale(0.95);} to{opacity:1;transform:scale(1);} }
+.auth-visual {
+  background:linear-gradient(135deg,#0d1a40 0%, #1b2d69 50%, #0a1a2e 100%);
+  padding:3rem; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; text-align:center;
+  position:relative; overflow:hidden; order:2;
+}
+.auth-visual::before {
+  content:''; position:absolute; inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%2343e97b' fill-opacity='0.06'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E");
+}
+.auth-visual-icon {
+  width:90px;height:90px; border-radius:24px;
+  background:linear-gradient(135deg,var(--accent),var(--primary));
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.5rem; margin-bottom:1.5rem; position:relative;
+  animation:iconFloat 3s ease-in-out infinite;
+  box-shadow:0 20px 60px rgba(67,233,123,0.4);
+}
+@keyframes iconFloat { 0%,100%{transform:translateY(0) rotate(0deg);} 50%{transform:translateY(-10px) rotate(3deg);} }
+.auth-visual h2 { font-size:1.5rem; font-weight:700; margin-bottom:0.8rem; position:relative; }
+.auth-visual p { color:rgba(255,255,255,0.6); font-size:0.9rem; line-height:1.7; position:relative; }
+
+.feature-list { list-style:none; text-align:left; margin-top:1.5rem; position:relative; }
+.feature-list li { display:flex; align-items:center; gap:0.6rem; padding:0.4rem 0;
+  font-size:0.85rem; color:rgba(255,255,255,0.7); }
+.feature-list li i { color:var(--accent); font-size:0.8rem; }
+
+.auth-form { background:var(--card); padding:3rem; order:1; }
+.auth-form h1 { font-size:1.8rem; font-weight:700; margin-bottom:0.4rem; }
+.auth-form .subtitle { color:var(--muted); font-size:0.9rem; margin-bottom:2rem; }
+.auth-form .subtitle a { color:var(--primary); text-decoration:none; }
+
+.input-icon { position:relative; }
+.input-icon i { position:absolute; left:1rem; top:50%; transform:translateY(-50%);
+  color:var(--muted); font-size:0.9rem; pointer-events:none; }
+.input-icon input { padding-left:2.8rem !important; }
+
+.strength-bar { height:4px; border-radius:2px; background:var(--border);
+  margin-top:0.4rem; overflow:hidden; }
+.strength-fill { height:100%; border-radius:2px; transition:all 0.3s; width:0; }
+.strength-label { font-size:0.75rem; color:var(--muted); margin-top:0.2rem; }
+
+.error-msg { background:rgba(255,101,132,0.12); border:1px solid rgba(255,101,132,0.4);
+  border-radius:10px; padding:0.8rem 1rem; margin-bottom:1rem;
+  color:var(--secondary); font-size:0.9rem; display:flex; align-items:center; gap:0.5rem; }
+.success-msg { background:rgba(67,233,123,0.12); border:1px solid rgba(67,233,123,0.4);
+  border-radius:10px; padding:0.8rem 1rem; margin-bottom:1rem;
+  color:var(--accent); font-size:0.9rem; display:flex; align-items:center; gap:0.5rem;
+  animation:bounceIn 0.5s ease; }
+@keyframes bounceIn { 0%{transform:scale(0.8);opacity:0;} 50%{transform:scale(1.05);} 100%{transform:scale(1);opacity:1;} }
+
+@media(max-width:640px){
+  .auth-container { grid-template-columns:1fr; }
+  .auth-visual { display:none; }
+  .auth-form { order:1; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-container">
+    <div class="auth-form">
+      <h1>Create Account</h1>
+      <p class="subtitle">Already registered? <a href="{{ url_for('login') }}">Sign in here</a></p>
+
+      {% if error %}
+      <div class="error-msg"><i class="fas fa-exclamation-circle"></i> {{ error }}</div>
+      {% endif %}
+      {% if success %}
+      <div class="success-msg"><i class="fas fa-check-circle"></i> {{ success }} <a href="{{ url_for('login') }}" style="color:var(--accent);margin-left:0.5rem;font-weight:600;">Login →</a></div>
+      {% endif %}
+
+      <form method="POST">
+        <div class="form-group">
+          <label>Username</label>
+          <div class="input-icon">
+            <i class="fas fa-user"></i>
+            <input type="text" name="username" placeholder="Choose a username" required minlength="3"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div class="input-icon">
+            <i class="fas fa-lock"></i>
+            <input type="password" name="password" id="pwd" placeholder="Create a strong password" required minlength="6"
+              oninput="checkStrength(this.value)"/>
+          </div>
+          <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+          <div class="strength-label" id="strength-label">Enter a password</div>
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%;margin-top:0.5rem">
+          <i class="fas fa-rocket"></i> Create Account
+        </button>
+      </form>
+    </div>
+    <div class="auth-visual">
+      <div class="auth-visual-icon">🚀</div>
+      <h2>Join AccommoFind</h2>
+      <p>Start your journey to finding the perfect accommodation tailored for immigrants.</p>
+      <ul class="feature-list">
+        <li><i class="fas fa-check"></i> Personalized recommendations</li>
+        <li><i class="fas fa-check"></i> Interactive map views</li>
+        <li><i class="fas fa-check"></i> AI-powered rent prediction</li>
+        <li><i class="fas fa-check"></i> Safety & immigrant scores</li>
+        <li><i class="fas fa-check"></i> 100% free to use</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+function checkStrength(val) {
+  const fill = document.getElementById('strength-fill');
+  const label = document.getElementById('strength-label');
+  let score = 0;
+  if(val.length >= 6) score++;
+  if(val.length >= 10) score++;
+  if(/[A-Z]/.test(val)) score++;
+  if(/[0-9]/.test(val)) score++;
+  if(/[^a-zA-Z0-9]/.test(val)) score++;
+  const levels = [
+    {w:'0%',c:'transparent',t:'Too short'},
+    {w:'25%',c:'#ff6584',t:'Weak'},
+    {w:'50%',c:'#f6d365',t:'Fair'},
+    {w:'75%',c:'#43e97b',t:'Good'},
+    {w:'100%',c:'#6c63ff',t:'Strong 💪'},
+  ];
+  const l = levels[Math.min(score, 4)];
+  fill.style.width = l.w; fill.style.background = l.c; label.textContent = l.t;
+  label.style.color = l.c;
+}
+</script>
+{% endblock %}
